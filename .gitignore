@@ -1,0 +1,10 @@
+/unpackage/
+/dist/
+/nativeplugins/Coolwear-Ble/
+/sdk/.plugin-backups/
+/sdk/.plugin-install-*/
+/node_modules/
+/.hbuilderx/
+*.log
+__pycache__/
+*.pyc

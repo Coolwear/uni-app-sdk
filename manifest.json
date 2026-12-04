@@ -1,0 +1,30 @@
+{
+  "name": "Coolwear BLE Demo",
+  "appid": "",
+  "description": "Coolwear 原生蓝牙 SDK 接入示例",
+  "versionName": "2.1.0",
+  "versionCode": "210",
+  "vueVersion": "3",
+  "uniStatistics": { "enable": false },
+  "app-plus": {
+    "usingComponents": true,
+    "distribute": {
+      "android": { "minSdkVersion": 26 },
+      "ios": {
+        "deploymentTarget": "13.0",
+        "privacyDescription": {
+          "NSBluetoothAlwaysUsageDescription": "用于搜索并连接您的智能设备，读取运动和睡眠记录。"
+        }
+      }
+    },
+    "nativePlugins": {
+      "Coolwear-Ble": {
+        "__plugin_info__": {
+          "name": "Coolwear-Ble",
+          "platforms": "Android",
+          "isCloud": false
+        }
+      }
+    }
+  }
+}

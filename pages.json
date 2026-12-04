@@ -1,0 +1,12 @@
+{
+  "pages": [
+    { "path": "pages/index/index", "style": { "navigationBarTitleText": "Coolwear 蓝牙设备" } },
+    { "path": "pages/index/scan", "style": { "navigationBarTitleText": "扫描设备" } },
+    { "path": "pages/index/connect", "style": { "navigationBarTitleText": "设备调试" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#f3f6f6",
+    "backgroundColor": "#f3f6f6"
+  }
+}
