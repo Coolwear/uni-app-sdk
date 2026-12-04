@@ -89,14 +89,16 @@ test('switch and measurement APIs map to native commands without coercing invali
   await assert.rejects(client.setDataReporting('false'), { code: 'INVALID_ARGUMENT' })
 })
 
-test('HRV starts and stops through the Flutter measurement command shared by both platforms', async () => {
+test('HRV and stress select their own native measurement commands', async () => {
   const { client, calls } = fixture()
   await client.initialize()
   await client.setMeasurement('hrv', true)
   await client.setMeasurement('hrv', false)
+  await client.setMeasurement('stress', true)
   assert.deepEqual(calls.slice(1), [
-    { method: 'f2s_OpenStress', params: { open: 1 } },
-    { method: 'f2s_OpenStress', params: { open: 0 } }
+    { method: 'f2s_OpenHRV', params: { open: 1 } },
+    { method: 'f2s_OpenHRV', params: { open: 0 } },
+    { method: 'f2s_OpenStress', params: { open: 1 } }
   ])
 })
 

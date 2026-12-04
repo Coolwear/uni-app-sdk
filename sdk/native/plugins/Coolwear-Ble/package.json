@@ -1,7 +1,7 @@
 {
   "name": "Coolwear 蓝牙设备 SDK",
   "id": "Coolwear-Ble",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "在 uni-app 中连接 Coolwear 设备，读取设备信息、测量结果及历史数据。",
   "_dp_type": "nativeplugin",
   "_dp_nativeplugin": {
@@ -18,6 +18,34 @@
       "dependencies": [
         "androidx.core:core:1.10.0",
         "com.google.code.gson:gson:2.8.5"
+      ]
+    },
+    "ios": {
+      "plugins": [
+        {
+          "type": "module",
+          "name": "Coolwear-Ble",
+          "class": "CWUniBleModule"
+        }
+      ],
+      "integrateType": "library",
+      "deploymentTarget": "13.0",
+      "validArchitectures": [
+        "arm64"
+      ],
+      "frameworks": [
+        "BluetoothLibrary.framework",
+        "Foundation.framework",
+        "UIKit.framework",
+        "CoreBluetooth.framework",
+        "CoreFoundation.framework",
+        "CoreGraphics.framework",
+        "HealthKit.framework",
+        "Accelerate.framework"
+      ],
+      "embedFrameworks": ["BluetoothLibrary.framework"],
+      "privacies": [
+        "NSBluetoothAlwaysUsageDescription"
       ]
     }
   }

@@ -1,5 +1,5 @@
 import type { CommandSender } from './types.js'
 
-/** 设置用药提醒的开始日期、持续天数和每日时刻。 */
+/** 保留旧版调用入口。3.0.0 的 Android 和 iOS 原生 SDK 均返回 UNSUPPORTED_METHOD。 */
 declare const f2s_Set_Drug_Alarm: CommandSender<'f2s_Set_Drug_Alarm'>
 export default f2s_Set_Drug_Alarm

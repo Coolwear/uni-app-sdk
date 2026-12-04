@@ -1,6 +1,6 @@
 import { nativeChannel } from '../common/runtime.js'
 
-/** 对指定 idx 的闹钟执行稍后提醒或停止操作。 */
+/** 保留旧版调用入口。3.0.0 的 Android 和 iOS 原生 SDK 均返回 UNSUPPORTED_METHOD。 */
 export default function f2s_alarm_command(params = {}, send = nativeChannel.invokeMethod) {
   return send('f2s_alarm_command', params)
 }

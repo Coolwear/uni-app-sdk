@@ -2,18 +2,18 @@
 
 import filecmp
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
 import tempfile
+import zipfile
 from uuid import uuid4
+from native_artifacts import (ANDROID_BRIDGE, ANDROID_VENDOR, FRAMEWORK_EXECUTABLE, IOS_BRIDGE,
+                              platform_files, verify_ios_config)
 
 
 PLUGIN = "Coolwear-Ble"
-LIBRARIES = {
-    "android": ("Coolwear-Ble.aar", "coolwear-k6.aar"),
-    "ios": ("libCoolwearBle.a",),
-}
 
 
 def install(sdk):
@@ -28,13 +28,17 @@ def install(sdk):
     installed = {}
     files = []
     for platform, config in platforms.items():
-        names = LIBRARIES[platform]
-        paths = [Path(platform, name) for name in names]
-        if not any((source / path).is_file() for path in paths):
-            continue  # A source checkout can have an unbuilt platform.
-        for path in paths:
-            if not (source / path).is_file():
-                raise FileNotFoundError(source / path)
+        # A multi-platform checkout can contain the iOS vendor framework before
+        # the separate uni-app bridge has been compiled on a Mac.
+        if len(platforms) > 1:
+            if platform == "ios" and not (source / "ios" / IOS_BRIDGE).exists():
+                continue
+            if platform == "android" and not any((source / "android" / name).exists()
+                                                  for name in (ANDROID_BRIDGE, ANDROID_VENDOR)):
+                continue
+        paths = platform_files(source, platform)
+        if platform == "ios":
+            verify_ios_config(config)
         installed[platform] = config
         files.extend(paths)
     if not installed:
@@ -51,15 +55,21 @@ def install(sdk):
             raise ValueError(f"已有其他插件占用 {dest}")
         # An Android-only update must keep the host's iOS registration, and vice versa.
         descriptor["_dp_nativeplugin"] = {**current["_dp_nativeplugin"], **installed}
-        if current == descriptor and all((dest / path).is_file() and
+        current_files = {path.relative_to(dest) for name in installed for path in (dest / name).rglob("*")
+                         if path.is_file() and path.name != ".DS_Store"}
+        if current == descriptor and current_files == set(files) and all(
                 filecmp.cmp(source / path, dest / path, shallow=False) for path in files):
+            if "ios" in installed and os.name != "nt":
+                (dest / FRAMEWORK_EXECUTABLE).chmod(0o755)
             return dest
     with tempfile.TemporaryDirectory(dir=sdk, prefix=".plugin-install-") as work:
         staged = Path(work) / PLUGIN
         staged.mkdir()
         for path in files:
-            (staged / path.parent).mkdir(exist_ok=True)
+            (staged / path.parent).mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / path, staged / path)
+        if "ios" in installed and os.name != "nt":
+            (staged / FRAMEWORK_EXECUTABLE).chmod(0o755)
         (staged / "package.json").write_text(
             json.dumps(descriptor, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         backup = None
@@ -95,6 +105,6 @@ def install(sdk):
 if __name__ == "__main__":
     try:
         path = install(Path(__file__).resolve().parent)
-    except (KeyError, OSError, ValueError) as exc:
+    except (KeyError, OSError, ValueError, zipfile.BadZipFile) as exc:
         sys.exit(f"安装失败：{exc}")
     print(f"HBuilderX 本地插件已准备好：{path}")

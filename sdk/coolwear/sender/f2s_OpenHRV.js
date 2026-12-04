@@ -1,6 +1,6 @@
 import { nativeChannel } from '../common/runtime.js'
 
-/** Android 的独立 HRV 命令。跨平台测量使用 f2s_OpenStress。 */
+/** 启动或停止原生库的 HRV 测量。 */
 export default function f2s_OpenHRV(params = {}, send = nativeChannel.invokeMethod) {
   return send('f2s_OpenHRV', params)
 }

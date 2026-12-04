@@ -1,10 +1,10 @@
 # Coolwear uni-app SDK
 
-本 SDK 适用于使用我司兼容固件的戒指。将整个 `sdk/` 复制到经典 uni-app 工程，与 `manifest.json` 放在同一级。首次对接可按[App 接入与联调指南](docs/app-integration.md)完成真机配置，再按[API 参考](docs/api-reference.md)选择业务接口。
+3.0.0 封装了 Android 的 Coolwear AAR 与 iOS 的 BluetoothLibrary.framework，适用于使用我司兼容固件的戒指。将整个 `sdk/` 复制到经典 uni-app 工程，与 `manifest.json` 放在同一级。首次对接可按[App 接入与联调指南](docs/app-integration.md)完成真机配置，再按[API 参考](docs/api-reference.md)选择业务接口。
 
 ## 安装原生插件
 
-1. 在项目根目录运行 `python sdk/install-plugin.py`（macOS 或 Linux 可用 `python3`）。脚本将随包的 `sdk/native/plugins/Coolwear-Ble/` 安装到项目的 `nativeplugins/Coolwear-Ble/`。也可以手动复制这个插件目录。
+1. 在项目根目录运行 `python sdk/install-plugin.py`（macOS 或 Linux 可用 `python3`）。脚本将随包的 `sdk/native/plugins/Coolwear-Ble/` 安装到项目的 `nativeplugins/Coolwear-Ble/`。也可以把发行包中的完整插件目录原样复制到该位置。iOS 必须同时保留桥接静态库和整个厂商 Framework。
 2. 在 HBuilderX 的 `manifest.json → App 原生插件配置 → 选择本地插件` 勾选 `Coolwear-Ble`，制作自定义基座，用真机运行。打正式包时也勾选该插件。Android 最低 API 26，iOS 最低 13.0，iOS 需填写 `NSBluetoothAlwaysUsageDescription`。 [DCloud 本地插件说明](https://nativesupport.dcloud.net.cn/NativePlugin/use/use_local_plugin.html)
 
 升级时用新发行包更新 `sdk/`，再运行安装脚本。更新单个平台时，宿主已安装的另一端插件会保留。替换下来的旧版本位于 `sdk/.plugin-backups/`。

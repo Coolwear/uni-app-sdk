@@ -1,6 +1,6 @@
 import { nativeChannel } from '../common/runtime.js'
 
-/** 按 idx 添加或更新一条设备闹钟。 */
+/** 保留旧版调用入口。3.0.0 的 Android 和 iOS 原生 SDK 均返回 UNSUPPORTED_METHOD。 */
 export default function f2s_add_alarm(params = {}, send = nativeChannel.invokeMethod) {
   return send('f2s_add_alarm', params)
 }

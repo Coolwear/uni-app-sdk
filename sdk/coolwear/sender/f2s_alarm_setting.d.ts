@@ -1,5 +1,5 @@
 import type { CommandSender } from './types.js'
 
-/** 设置闹钟手势和提醒行为。 */
+/** 保留旧版调用入口。3.0.0 的 Android 和 iOS 原生 SDK 均返回 UNSUPPORTED_METHOD。 */
 declare const f2s_alarm_setting: CommandSender<'f2s_alarm_setting'>
 export default f2s_alarm_setting

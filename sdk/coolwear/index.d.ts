@@ -12,6 +12,13 @@ export interface Device {
 }
 export type Measurement = 'heartRate' | 'spo2' | 'stress' | 'hrv'
 export interface Sample { startTime: number; value: number; type: number }
+export interface HrvStressSample extends Sample {
+  /** Android 压力、两端 HRV，或 iOS 产品定义的原始测量值 */
+  metric: 'stress' | 'hrv' | 'device'
+  /** iOS RRI 报告按设备实际字段提供，RMSSD 单位为毫秒 */
+  meanRR?: number; sdnn?: number; rmssd?: number; pnn50?: number; meanHR?: number
+  validCount?: number; rejectedCount?: number; quality?: number; flags?: number
+}
 export interface SleepRecord {
   startTime: number; endTime: number; totalTime: number; deepTime: number; lightTime: number
   remTime?: number; wakeupTime?: number; sleepDetail: string
@@ -44,7 +51,7 @@ export interface NativeMethods {
   f2s_OpenHeartRate: OpenSwitch
   f2s_OpenO2: OpenSwitch
   f2s_OpenStress: OpenSwitch
-  /** Android 原生处理器提供的独立 HRV 命令。 */
+  /** 独立 HRV 测量命令，iOS 使用 RRI HRV。 */
   f2s_OpenHRV: OpenSwitch
   /** Flutter 有调用声明；当前两端均拒绝为 UNSUPPORTED_METHOD。 */
   f2s_OpenBp: NoParams
@@ -72,7 +79,7 @@ export interface NativeMethods {
 export type NativeResult<M extends keyof NativeMethods> =
   M extends 'f2s_ConnectState' ? number :
   M extends 'f2s_isNotificationListenerEnabled' | 'f2s_check_call_permissions' ? boolean :
-  M extends 'f2s_OpenBp' ? never : true | 'success'
+  M extends 'f2s_OpenBp' | 'f2s_add_alarm' | 'f2s_req_alarm_data' | 'f2s_alarm_setting' | 'f2s_alarm_command' | 'f2s_Set_Drug_Alarm' ? never : true | 'success'
 
 export function invokeMethod<M extends keyof NativeMethods>(
   method: M, ...args: NativeMethods[M] extends NoParams ? [params?: NoParams] : [params: NativeMethods[M]]
@@ -104,7 +111,7 @@ export interface EventPayloads {
   s2f_StepInfo: { startTime: number; step: number; duration: number; distance: number; calories: number }
   s2f_HeartRateData: { resultData: Sample[] }
   s2f_O2Data: { resultData: Sample[] }
-  s2f_HrvStressData: { resultData: Sample[] }
+  s2f_HrvStressData: { resultData: HrvStressSample[] }
   s2f_SleepData: { resultData: SleepRecord[] }
   s2f_TemperatureData: { resultData: Sample[] }
   s2f_AutoMonitorState: AutoMonitor
@@ -113,7 +120,7 @@ export interface EventPayloads {
   s2f_TakePhoto: { isOPen: number | boolean }
   s2f_FunctionControlItems: {
     gestureItemFlag: boolean; hrvItemFlag: boolean; temperatureItemFlag: boolean
-    notifyItemFlag: boolean; touchScreenItemFlag: boolean; incomingCallItemFlag: boolean; leftRightHandItemFlag: boolean
+    notifyItemFlag?: boolean; touchScreenItemFlag?: boolean; incomingCallItemFlag?: boolean; leftRightHandItemFlag?: boolean
   }
   s2f_OtaProgress: { otaProgress: number; status: 'transferring' | 'sent' | 'failed' | 'disconnected'; code?: string; message?: string }
   s2f_AlarmData: ReportedAlarm

@@ -30,10 +30,10 @@
 
 | 项目 | Android | iOS |
 | --- | --- | --- |
-| 当前交付 | 含 uni-app 桥接库 `Coolwear-Ble.aar` 和设备协议库 `coolwear-k6.aar` | 本次交付缺少预编译的 `libCoolwearBle.a`。取得与当前版本匹配的 iOS 插件包后，才能制作 iOS 基座并联调 |
+| 当前交付 | 含 uni-app 桥接库 `Coolwear-Ble.aar` 和设备协议库 `coolwear-k6.aar` | iOS 包同时提供 uni 桥接库 `libCoolwearBle.a` 以及 `BluetoothLibrary.framework`（设备原生 SDK） |
 | 最低系统 | Android 8.0（API 26） | iOS 13.0，arm64 真机 |
-| 插件依赖 | 插件清单声明 `androidx.core:core:1.10.0`、`com.google.code.gson:gson:2.8.5`，打包时需能解析这两项依赖 | 插件链接 Foundation、UIKit、CoreBluetooth、Accelerate。离线 Xcode 宿主还需启用 `-ObjC` |
-| 安装后核对 | 两个 AAR 均位于已安装插件的 `android/` 目录 | `nativeplugins/Coolwear-Ble/ios/libCoolwearBle.a` 存在，已安装插件的 `package.json` 包含 iOS 模块 `CWUniBleModule` |
+| 插件依赖 | 插件清单声明 `androidx.core:core:1.10.0`、`com.google.code.gson:gson:2.8.5`，打包时需能解析这两项依赖 | HBuilderX 根据插件描述链接并嵌入 `BluetoothLibrary.framework`。离线 Xcode 工程把桥接库加入 Link Binary With Libraries，将设备库设为 **Embed & Sign**，并在 Other Linker Flags 添加 `-ObjC` |
+| 安装后核对 | 两个 AAR 均位于已安装插件的 `android/` 目录 | 已安装插件的 `ios/` 同时包含 `libCoolwearBle.a` 和完整的 `BluetoothLibrary.framework/`，已安装插件的 `package.json` 包含 iOS 模块 `CWUniBleModule` |
 
 在 `manifest.json` 中把以下发行配置合入现有的 `app-plus.distribute`。已有工程保留自己的包名、签名及其他设置。iOS 蓝牙用途说明会显示给用户，请按实际功能填写。
 
@@ -49,6 +49,8 @@
 }
 ```
 
+离线 Xcode 宿主还需在 Info.plist 的 `dcloud_uniplugins` 中以模块名 `Coolwear-Ble` 注册 `CWUniBleModule`。HBuilderX 自定义基座从插件描述读取注册项。[DCloud 离线插件接入](https://nativesupport.dcloud.net.cn/NativePlugin/offline_package/ios.html)
+
 从 Android 示例增加 iOS 时，先安装包含 iOS 静态库及插件描述的同版本发行包，再在 HBuilderX 重新选择本地插件，检查 manifest 中该插件的目标平台包含 iOS。
 
 在 HBuilderX 制作包含该本地插件的**自定义调试基座**，选择对应手机和自定义基座运行。更新原生库、插件配置或权限声明后需要重新制作并安装。发布时用相同插件配置重新打正式包。浏览器、小程序和 HBuilderX 标准基座均无法加载本插件。[DCloud App 真机运行说明](https://uniapp.dcloud.net.cn/tutorial/run/run-app.html)
@@ -63,7 +65,7 @@
 
 | 时机 | 客户 App 的处理 |
 | --- | --- |
-| 用户选择戒指 | 先订阅 `s2f_ConnectBle` 和 `s2f_ConnectState`。调用 `f2s_ConnectBle` 并传入 `{ mac, devName, deviceType, customerId }`。Android 的 `mac` 用扫描对象的 `deviceMac`，iOS 用 `uuidString`。其余字段分别取 `deviceName`、`deviceType`、`String(deviceId ?? '')`。`deviceId` 是产品编号，同款戒指可相同 |
+| 用户选择戒指 | 先订阅 `s2f_ConnectBle` 和 `s2f_ConnectState`。调用 `f2s_ConnectBle` 并传入 `{ mac, devName, deviceType, customerId }`。Android 的 `mac` 用扫描对象的 `deviceMac`，iOS 用 `uuidString`。可选参数只填当前扫描结果已有的值。iOS 扫描主要提供名称、UUID、RSSI，产品编号要等连接握手后读取。`deviceId` 是产品编号，同款戒指可相同 |
 | 命令返回 | 连接请求已被受理。等 `s2f_ConnectBle` 上报的地址与所选设备一致，再保存设备信息、显示固件版本、启用业务按钮 |
 | 验证第一条数据 | 注册 `s2f_HeartRateData`，戴好戒指，发送 `f2s_OpenHeartRate({ open: 1 })`。在事件的 `resultData` 中逐条读取 `startTime`、`value`。结束时发送 `{ open: 0 }` |
 | 同步历史 | 在应用级服务注册各数据事件并打开存储，再调用 `f2s_SetDataSwitch({ open: 1 })`。每次重新握手都需按业务需要重新开启。设备记录由原生库确认，应用应处理整批记录并按用户、设备、数据类型及记录时间去重 |
@@ -81,6 +83,7 @@
 | `BLUETOOTH_UNAVAILABLE` 或 `BLE_NOT_READY` | 打开手机系统蓝牙，返回前台后重新打开会话。记录手机系统版本和授权结果 |
 | 能扫描，无就绪事件 | 核对所选设备的连接地址、是否仍在广播，记录 `s2f_ConnectState` 的状态和可选的 `code`、`message`。iOS 报 `DEVICE_NOT_FOUND` 时重新扫描，使用本机最新扫描到的 UUID |
 | 已连接，命令报 `DEVICE_NOT_CONNECTED` 或页面无数据 | 检查是否已经收到该设备的 `s2f_ConnectBle`。历史数据须在本次连接打开上报开关，手动测量须监听对应事件。页面来回切换后重复收数时，核对旧页面的取消订阅是否执行 |
-| Android 打包报缺类或清单冲突 | 核对两个 AAR 是否齐全，查看失败日志中的 AndroidX、Gson 依赖解析信息。离线宿主若与设备库的 `android:allowBackup` 冲突，按宿主取值在 `<application>` 配置 `tools:replace="android:allowBackup"`，并声明 `xmlns:tools="http://schemas.android.com/tools"` |
+| iOS 启动时系统提示 `Library not loaded: @rpath/BluetoothLibrary.framework/BluetoothLibrary` | 检查最终 App 的 `Frameworks/BluetoothLibrary.framework` 及签名。离线工程设置 Embed & Sign，HBuilderX 工程重新安装同版本完整插件并制作基座 |
+| Android 打包报缺类或清单冲突 | 核对两个 AAR 是否齐全，查看失败日志中的 AndroidX、Gson 依赖解析信息；离线宿主还需使用 DCloud 配套的 fastjson。离线宿主若与设备库的 `android:allowBackup` 冲突，按宿主取值在 `<application>` 配置 `tools:replace="android:allowBackup"`，并声明 `xmlns:tools="http://schemas.android.com/tools"` |
 
 反馈问题时，提供 SDK 和基座版本、手机型号与系统、戒指型号与固件，并附从「打开蓝牙」到故障时刻的命令名、事件顺序、错误码及消息。设备地址可脱敏，保留能区分本次连接目标的信息。

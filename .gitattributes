@@ -1,2 +1,5 @@
 *.aar binary
 *.a binary
+*.zip binary
+*.sh text eol=lf
+sdk/native/plugins/Coolwear-Ble/ios/BluetoothLibrary.framework/** -text -whitespace

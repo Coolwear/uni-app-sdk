@@ -59,7 +59,7 @@ test('injected clients keep their own sender channel and receiver subscriptions'
   callbacks[0]({ event: 's2f_BatteryInfo', data: { battery: 70 } })
   off()
   assert.deepEqual(values, [70])
-  assert.deepEqual(calls, ['f2s_OpenBle', 'f2s_OpenStress', 'f2s_ConnectState'])
+  assert.deepEqual(calls, ['f2s_OpenBle', 'f2s_OpenHRV', 'f2s_ConnectState'])
   assert.equal(callbacks.length, 1)
   // Customer firmware can extend the raw Flutter channel ahead of the public registry.
   await client.invokeMethod('f2s_CustomSetting', { enabled: true })

@@ -1,6 +1,6 @@
 # Coolwear BLE API 参考
 
-本页按应用接入顺序列出 36 条命令和 24 个设备事件。示例适用于装有 `Coolwear-Ble` 插件的经典 uni-app App。iOS 部分描述对应版本 iOS 原生插件的行为，使用时须先集成带 iOS 静态库的插件。每个命令、事件及其类型均可在项目的 `sdk/coolwear/` 目录中按名称查找。
+本页列出 JS 层保留的 36 个命令名、24 个事件名和两端在 3.0.0 的实际支持情况。示例适用于装有 `Coolwear-Ble` 插件的经典 uni-app App。iOS 基座须同时包含桥接静态库和设备动态 Framework。每个命令、事件及其类型均可在项目的 `sdk/coolwear/` 目录中按名称查找。
 
 ## 选择调用入口
 
@@ -21,15 +21,15 @@
 | `f2s_OpenBle` | 无 | 用户同意后打开 App 的蓝牙会话。Android 在空闲时会自动开始扫描；iOS 等待蓝牙可用后返回，需再调用扫描命令。便利方法 `initialize()` 完成时返回 `undefined`。 |
 | `f2s_ScanBle` | 无 | 开始发现设备，结果逐条到达 `s2f_ScanBle`。便利方法 `startScan()`。 |
 | `f2s_StopScanBle` | 无 | 停止本轮扫描，正在扫描时会产生 `s2f_ScanEnd`。便利方法 `stopScan()`。 |
-| `f2s_ConnectBle` | `{ mac, devName?, deviceType?, customerId? }` | `mac` 为字符串，Android 取扫描结果的 `deviceMac`，iOS 取 `uuidString`。其余取同一结果的 `deviceName, deviceType, deviceId`，`customerId` 按字符串传入。便利方法 `connect(device)` 直接接收扫描结果。 |
+| `f2s_ConnectBle` | `{ mac, devName?, deviceType?, customerId? }` | `mac` 为字符串，Android 取扫描结果的 `deviceMac`，iOS 取 `uuidString`。名称取 `deviceName`。Android 广播解析出产品号和类型时，可传 `customerId: String(device.deviceId)`、`deviceType`。iOS 扫描阶段不提供这两项，可省略。便利方法 `connect(device)` 直接接收扫描结果。 |
 | `f2s_ConnectState` | 无 | 返回状态数字。便利方法 `getConnectionState()`。 |
 | `f2s_ReconnectBle` | `{ mac, name }` | `mac`、`name` 为上次成功连接的同平台地址和名称。Android 核对本地绑定，iOS 用 UUID 取回外设。便利方法 `reconnect(device)` 接收保存的设备对象。 |
 | `f2s_DisConnectBle` | `{ mac }` | 主动断开，保留绑定。传入目标地址可校验当前设备。便利方法 `disconnect()` 断开当前连接。 |
-| `f2s_UnbindBle` | 无 | Android 在设备就绪后发起解绑，等待回执并清理本机绑定；iOS 调用原生库解除绑定。应用在 Promise 完成后删除自己保存的设备。便利方法 `unbind()`。 |
+| `f2s_UnbindBle` | 无 | Android 在设备就绪后发起解绑，等待回执并清理本机绑定。iOS 调用原生库清理绑定并返回 `true`，该返回值表示本机请求已处理。应用在 Promise 完成后删除自己保存的设备。便利方法 `unbind()`。 |
 | `f2s_CreateBond` | 无 | Android 在尚未配对时发起系统配对，可能出现系统对话框。iOS 向设备发送启用系统配对的命令。 |
 | `f2s_CloseBle` | 无 | 停止扫描并断开当前设备，结束 App 这一轮蓝牙会话。需要再次使用时重新打开。 |
 
-`ConnectionState` 的取值为 `idle=0`、`scanning=1`、`scanned=2`、`connecting=3`、`connected=4`、`disconnecting=5`、`disconnected=6`。Android 的链路状态 4 可能早于协议握手完成。两端统一以 **`s2f_ConnectBle`** 作为业务命令的起点，用事件里的平台地址核对所选设备。扫描结果的 `deviceId` 是产品标识，同款设备可能相同。
+`ConnectionState` 的取值为 `idle=0`、`scanning=1`、`scanned=2`、`connecting=3`、`connected=4`、`disconnecting=5`、`disconnected=6`。Android 的链路状态 4 可能早于协议握手完成。两端统一以 **`s2f_ConnectBle`** 作为业务命令的起点，用事件里的平台地址核对所选设备。`deviceId` 是产品标识，同款设备可能相同。iOS 在就绪事件中才提供该值。
 
 下面的函数注册监听并打开扫描页，接入方在用户点击一条扫描结果时调用 `select(device)`，页面销毁时调用 `dispose()`。用于持续保存健康数据的监听适合放在应用级服务中。
 
@@ -75,8 +75,8 @@ export async function openDevicePicker(showDevice, onReady) {
 | `f2s_SetDataSwitch` | `{ open }` | 控制设备数据传输。每次连接握手会先关闭历史上报，应用准备好接收和保存数据后调用 `setDataReporting(true)`。原生库处理设备端的确认。 |
 | `f2s_OpenHeartRate` | `{ open }` | 启停手动心率。便利方法 `setMeasurement('heartRate', enabled)`。结果见 `s2f_HeartRateData`。 |
 | `f2s_OpenO2` | `{ open }` | 启停手动血氧。便利方法 `setMeasurement('spo2', enabled)`。结果见 `s2f_O2Data`。 |
-| `f2s_OpenStress` | `{ open }` | 启停 HRV／压力测量。`setMeasurement('stress', enabled)` 和 `setMeasurement('hrv', enabled)` 均使用这条命令，结果见 `s2f_HrvStressData`。 |
-| `f2s_OpenHRV` | `{ open }` | Android 提供的独立命令名，控制同一 HRV 开关。iOS 返回 `UNSUPPORTED_METHOD`。 |
+| `f2s_OpenStress` | `{ open }` | 便利方法 `setMeasurement('stress', enabled)`。通过 `s2f_HrvStressData` 接收读数。Android 上报压力（`metric: 'stress'`），iOS 上报由型号定义的测量值（`metric: 'device'`）。 |
+| `f2s_OpenHRV` | `{ open }` | 便利方法 `setMeasurement('hrv', enabled)`。两端通过 `s2f_HrvStressData` 上报 `metric: 'hrv'`。Android 的 `value` 取原生 HRV 数值。iOS 的 `value` 取设备 RRI 报告中的 RMSSD（毫秒）。 |
 | `f2s_OpenBp` | 无 | 当前 Android 和 iOS 插件均返回 `UNSUPPORTED_METHOD`，无对应的血压数据事件。 |
 | `f2s_AutoMonitor` | `{ autoHrOpen, autoSpo2Open, timeInterval }` | 两个布尔值控制自动心率和血氧，间隔为整数分钟。`setAutoMonitor(settings)` 接受 1–255，设备支持的采样间隔由型号决定。 |
 | `f2s_mbi` | `{ sex, age, height, weight, userId? }` | 用户资料。性别 0 男、1 女，年龄为 0–255 岁，身高 1–255 厘米，体重 1–255 千克，均用整数。用户编号 0–4294967295，默认 0。便利方法 `setUserProfile(profile)`。 |
@@ -90,49 +90,20 @@ export async function openDevicePicker(showDevice, onReady) {
 
 | 命令 | 参数 | 行为及便利方法 |
 | --- | --- | --- |
-| `f2s_add_alarm` | `{ idx, type, onOff, repeat, hour, min, count, interval, dur, label }` | 写入一条闹钟，字段见下。以相同编号更新，删除时同样带全字段。便利方法 `setAlarm(alarm)`。 |
-| `f2s_req_alarm_data` | 无 | 读取设备闹钟，结果由事件返回。便利方法 `requestAlarms()`。 |
-| `f2s_alarm_setting` | `{ gestureSwitch, action, callFlag, alarmFlag }` | 手势、来电、闹钟开关用布尔值；`action` 为 0 稍后提醒、1 停止。 |
-| `f2s_alarm_command` | `{ idx, action }` | 对编号 1–16 的闹钟执行指定动作，0 稍后提醒、1 停止。 |
+| `f2s_add_alarm` | `{ idx, type, onOff, repeat, hour, min, count, interval, dur, label }` | 3.0.0 两个平台均返回 `UNSUPPORTED_METHOD`。 |
+| `f2s_req_alarm_data` | 无 | 3.0.0 两个平台均返回 `UNSUPPORTED_METHOD`。 |
+| `f2s_alarm_setting` | `{ gestureSwitch, action, callFlag, alarmFlag }` | 3.0.0 两个平台均返回 `UNSUPPORTED_METHOD`。 |
+| `f2s_alarm_command` | `{ idx, action }` | 3.0.0 两个平台均返回 `UNSUPPORTED_METHOD`。 |
 | `f2s_Set_Sedentary_Reminder` | `{ switchFlag, startHour, startMin, endHour, endMin, repeat }` | 设置久坐提醒时段。星期掩码 `repeat` 接受 −128 至 255；Android 发送该字节，iOS 取低七位。全周可传 −1。便利方法 `setSedentaryReminder(reminder)`。 |
 | `f2s_Set_Drink_Remind` | `{ switchFlag, startHour, startMin, endHour, endMin, interval }` | 设置饮水提醒。跨平台请传档位 0、1、2、3，分别对应 30、60、120、180 分钟，实际可选档位以设备为准。便利方法 `setDrinkReminder(reminder)`。 |
-| `f2s_Set_Drug_Alarm` | `{ switchFlag, startDate, numDays, clocks }` | `startDate` 为 Unix 秒（0–4294967295），`numDays` 为 1–255 天。`clocks` 为最多 5 个 `{ hour, min }` 组成的数组。便利方法 `setMedicationReminder(reminder)`。 |
+| `f2s_Set_Drug_Alarm` | `{ switchFlag, startDate, numDays, clocks }` | 3.0.0 两个平台均返回 `UNSUPPORTED_METHOD`。 |
 | `f2s_onOff_msg_switch` | `{ isOpen }` | 开关消息提醒。Android 保存转发偏好，转发还需要系统授予通知使用权；iOS 将开关写入设备。 |
 | `f2s_call_notification` | `{ isOpen }` | 开关来电提醒。Android 开启时检查电话功能并按需申请权限，开启成功后保存转发偏好；iOS 将开关写入设备。 |
 | `f2s_isNotificationListenerEnabled` | 无 | Android 返回布尔值，表示此 App 的通知监听服务是否获授权。iOS 返回 `UNSUPPORTED_METHOD`。 |
 | `f2s_openNotificationListenerSettings` | 无 | Android 打开系统通知使用权页面。回到 App 后再次查询授权。iOS 返回 `UNSUPPORTED_METHOD`。 |
 | `f2s_check_call_permissions` | 无 | Android 检查电话功能，按需在前台请求 `READ_PHONE_STATE` 和 `READ_CALL_LOG`，返回布尔值。iOS 返回 `UNSUPPORTED_METHOD`。 |
 
-三个日常提醒的 `switchFlag` 都用数字 0 或 1。所有时段及闹钟的小时为 0–23，分钟为 0–59。
-
-| 闹钟字段 | 写入值 |
-| --- | --- |
-| `idx, type, onOff` | `idx` 为 1–16；`type` 为保留类型字节，普通闹钟可填 0；`onOff` 为 0 删除、1 关闭、2 开启。 |
-| `repeat, hour, min` | `repeat` 为 0–255 的星期掩码，最高位为重复标志，低七位按星期日至星期六排列。`0x7F` 单次，`0xFF` 每天。 |
-| `count, interval, dur` | 重复提醒次数、间隔分钟、每次持续秒数。使用设备支持的次数（例如 0、1、3、5、7、9）；iOS 对这三个字段的最大写入值分别为 9、30、60。 |
-| `label` | 字符串。跨平台请控制在 30 个 UTF-8 字节以内。Android 拒绝超长标签，iOS 最多写入前 30 个字节。 |
-
-例如，以下调用设置每天早上 7:30 的闹钟，并订阅回读结果。Android 每次回调含一条，iOS 每次可含多条，按 `idx` 合并即可。
-
-```js
-import { coolwear, Events } from '@/sdk/coolwear/index.js'
-
-// 在设备就绪以后调用，页面销毁时调用返回的取消订阅函数。
-export async function configureAlarm(showAlarm) {
-  const off = coolwear.on(Events.alarms, ({ alarms }) => alarms.forEach(showAlarm))
-  try {
-    await coolwear.setAlarm({
-      idx: 1, type: 0, onOff: 2, repeat: 0xFF, hour: 7, min: 30,
-      count: 1, interval: 5, dur: 10, label: '早晨'
-    })
-    await coolwear.requestAlarms()
-    return off
-  } catch (error) {
-    off()
-    throw error
-  }
-}
-```
+久坐与饮水提醒使用 24 小时制，小时 0–23、分钟 0–59。
 
 ## 设备事件
 
@@ -140,36 +111,35 @@ export async function configureAlarm(showAlarm) {
 
 | 事件 | Events 常量 | 回调数据 |
 | --- | --- | --- |
-| `s2f_ScanBle` | `deviceFound` | 一次一台。`deviceMac` 为 Android 地址，iOS 使用 `uuidString`；`deviceName, deviceType, deviceId, deviceRssi, connectionState` 来自扫描。按平台地址更新同一设备的信号强度。 |
+| `s2f_ScanBle` | `deviceFound` | 一次一台，含 `deviceName, deviceRssi, connectionState`。Android 提供 `deviceMac`，广播中能解析到时还会提供产品号或类型。iOS 提供 `uuidString` 和可能为空的 `deviceMac`。按平台地址更新同一设备的信号强度。 |
 | `s2f_ScanEnd` | `scanEnded` | `{ state: true }`，本轮扫描结束。 |
 | `s2f_ConnectState` | `connectionState` | `{ state: number, code?: string, message?: string }`。断开时清除本次会话的就绪状态。 |
-| `s2f_ConnectBle` | `connected` | 设备就绪。`deviceName, deviceVersion, deviceId, deviceType, connectionState` 及平台地址。iOS 五段版本的第二段为小写十六进制，例如 `871.1a.2.3.4`。 |
+| `s2f_ConnectBle` | `connected` | 设备就绪。`deviceName, deviceVersion, deviceId, deviceType, connectionState` 及平台地址。未知设备类型为 −1。iOS 五段版本的第二段为小写十六进制，例如 `871.1a.2.3.4`。 |
 | `s2f_BatteryInfo` | `battery` | `{ battery, chargerStatus }`，电量百分比；可用 `Boolean(chargerStatus)` 得到充电状态。 |
 | `s2f_StepInfo` | `activity` | 每次一条 `{ startTime, step, duration, distance, calories }`。开始时间为 Unix 秒，步数单位为步，时长为秒，距离为米，能量为卡（显示 kcal 时除以 1000）。 |
 | `s2f_HeartRateData` | `heartRate` | `{ resultData: Sample[] }`，心率，单位 bpm；`type` 可为 1、2、3。 |
 | `s2f_O2Data` | `spo2` | 同上，血氧饱和度，单位 %；`type` 可为 1、2。 |
-| `s2f_HrvStressData` | `hrvStress` | 同上，HRV／压力共用样本值；`type` 可为 1、2。手动测量时可将事件与应用当前发起的测量关联。 |
-| `s2f_TemperatureData` | `temperature` | 同上，历史温度，单位 °C；`type=2`。原生层已换算，读到 `36.5` 时可直接显示。 |
+| `s2f_HrvStressData` | `hrvStress` | `resultData[]` 中每条含 `startTime, value, type, metric`。HRV 的 `metric` 为 `hrv`，Android 压力为 `stress`，iOS 设备自定义指标为 `device`。Android 这两类回调的来源未区分，`type=0`。 |
+| `s2f_TemperatureData` | `temperature` | `{ resultData: Sample[] }`，历史温度，单位 °C，`type=2`。原生层已换算，读到 `36.5` 时可直接显示。 |
 | `s2f_SleepData` | `sleep` | `{ resultData: SleepRecord[] }`。记录含 `startTime, endTime, totalTime, deepTime, lightTime, remTime?, wakeupTime?, sleepDetail`，起止为 Unix 秒，各时长为分钟。详见下例。 |
 | `s2f_DetectionStatus` | `measurementState` | `{ controlType, controlState }`，设备报告的测量类型和状态码。数值样本通过相应测量事件交付。 |
 | `s2f_AutoMonitorState` | `autoMonitor` | `{ autoHrOpen, autoSpo2Open, timeInterval }`，开关为布尔值，间隔为分钟。 |
-| `s2f_FunctionControlItems` | `capabilities` | 布尔字段 `gestureItemFlag, hrvItemFlag, temperatureItemFlag, notifyItemFlag, touchScreenItemFlag, incomingCallItemFlag, leftRightHandItemFlag`，分别对应手势、HRV、温度、通知、触屏、来电及左右手设置。 |
+| `s2f_FunctionControlItems` | `capabilities` | 两端都提供 `gestureItemFlag, hrvItemFlag, temperatureItemFlag`（手势、HRV 和温度支持标志）。iOS 另有 `notifyItemFlag, touchScreenItemFlag, incomingCallItemFlag, leftRightHandItemFlag`，分别来自设备的 `message_switch, touch_control_onoff, call_reminder_onoff, valuable_assistant_onoff` 开关。iOS 原生数据缺少某项时，该项为 `false`。 |
 | `s2f_GestureControl` | `gesture` | `{ controlType }`，设备当前的手势模式编号。 |
 | `s2f_TakePhoto` | `camera` | `{ isOPen }`，设备的相机触发或模式状态。注意上报拼写为 `isOPen`，写入时为 `isOpen`。 |
-| `s2f_AlarmData` | 用事件名 | Android 回读一条闹钟，字段见表后说明。 |
-| `s2f_AlarmDataList` | `alarms` | iOS 回读 `{ alarms: [...] }`，一次查询可能多次回调。`coolwear.on(Events.alarms, handler)` 会把 Android 单条上报也转换成同一格式。单事件文件、顶层 `on`、`bridgeChannel.on` 均保留各平台原始事件。 |
-| `s2f_AlarmReminderData` | `alarmReminder` | 当前触发的闹钟，字段同闹钟回读对象。 |
-| `s2f_AlarmSettingData` | `alarmSettings` | `{ gestureSwitch, action, callFlag, alarmFlag }`，上报值为数字。 |
+| `s2f_AlarmData` | 用事件名 | 为兼容旧版保留事件名，本版两端原生库均不上报。 |
+| `s2f_AlarmDataList` | `alarms` | 为兼容旧版保留事件名，本版两端原生库均不上报。 |
+| `s2f_AlarmReminderData` | `alarmReminder` | 为兼容旧版保留事件名，本版两端原生库均不上报。 |
+| `s2f_AlarmSettingData` | `alarmSettings` | 为兼容旧版保留事件名，本版两端原生库均不上报。 |
 | `s2f_SedentaryReminder` | `sedentaryReminder` | `{ switchFlag, startHour, startMin, endHour, endMin, repeat }`。 |
 | `s2f_DrinkReminder` | `drinkReminder` | `{ switchFlag, startHour, startMin, endHour, endMin, interval }`。 |
-| `s2f_DrugReminder` | `medicationReminder` | `{ switchFlag, startDate, numDays, clocks: [{ hour, min }] }`，开始日期为 Unix 秒。 |
+| `s2f_DrugReminder` | `medicationReminder` | 为兼容旧版保留事件名，本版两端原生库均不上报。 |
 | `s2f_OtaProgress` | `ota` | `{ otaProgress, status, code?, message? }`，进度为 0–100，终态见下节。 |
 
-单条 **测量样本** 的形式为 `{ startTime, value, type }`。时间戳单位为秒，转为 JS 日期使用 `new Date(startTime * 1000)`。`type=1` 为实时／手动，`2` 为历史，`3` 为运动心率。一批可能包含多条记录，遍历整个 `resultData`。如需在重连后合并记录，可保留平台设备地址、事件名、时间和来源类型。
+单条 **测量样本** 的形式为 `{ startTime, value, type }`。时间戳单位为秒，转为 JS 日期使用 `new Date(startTime * 1000)`。`type=1` 为实时／手动，`2` 为历史，`3` 为运动心率。一批可能包含多条记录，遍历整个 `resultData`。重连后合并记录时，可用平台设备地址、事件名、时间和来源类型去重。对 `s2f_HrvStressData` 还需包含 `metric`，以区分同一时刻的 HRV 和压力。iOS RRI 报告会保留设备提供的 `meanRR, sdnn, rmssd`（毫秒）、`pnn50`（百分比）、`meanHR`（bpm）及 `validCount, rejectedCount, quality, flags`。
 
-**睡眠明细** `sleepDetail` 是按时间排列的 JSON 字符串，解析后例如 `[{"3":18},{"2":30},{"5":12},{"4":2}]`。每项的键是阶段，值是分钟，2 深睡、3 浅睡、4 清醒、5 对应 `remTime`。总时长包含这段记录中的清醒时间，计算实际睡眠时间时按所需阶段求和。
+**睡眠明细** `sleepDetail` 是按时间排列的 JSON 字符串，解析后例如 `[{"3":18},{"2":30},{"5":12},{"4":2}]`。每项的键是阶段，值是分钟，2 深睡、3 浅睡、4 清醒、5 对应 `remTime`。iOS 的 `wakeupTime` 为阶段 4 的累计分钟。Android 1.4.3 未提供可靠的清醒时长，本版 Android 事件省略 `wakeupTime`。可累计 `sleepDetail` 里有时长的阶段 4；若明细没有这类分段，显示未知。
 
-**闹钟回读** 使用字段 `idx, type, onoff, repeat, hour, min, count, interval, dur, tag`。Android 的 `tag` 是有符号字节数组的字符串（例如 `"[65, 0, ...]"`），解码时先将每项转换为无符号字节，去掉结尾填充的零，再按 UTF-8 解码；iOS 的 `tag` 直接为标签文本。Android 的 `repeat` 等字节可能上报负值，读取其位标志可用 `repeat & 0xff`。写回闹钟时使用参数名 `onOff` 和 `label`。
 
 ## 固件升级
 

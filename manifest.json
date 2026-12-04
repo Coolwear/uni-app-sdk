@@ -2,8 +2,8 @@
   "name": "Coolwear BLE Demo",
   "appid": "",
   "description": "Coolwear 原生蓝牙 SDK 接入示例",
-  "versionName": "2.1.0",
-  "versionCode": "210",
+  "versionName": "3.0.0",
+  "versionCode": "300",
   "vueVersion": "3",
   "uniStatistics": { "enable": false },
   "app-plus": {
@@ -21,7 +21,7 @@
       "Coolwear-Ble": {
         "__plugin_info__": {
           "name": "Coolwear-Ble",
-          "platforms": "Android",
+          "platforms": "Android,iOS",
           "isCloud": false
         }
       }

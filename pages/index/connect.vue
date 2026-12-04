@@ -13,7 +13,8 @@
         <text class="detail">最近步数记录　{{ sampleText('steps') }}</text>
         <text class="detail">心率　{{ sampleText('heart', ' bpm') }}</text>
         <text class="detail">血氧　{{ sampleText('spo2', '%') }}</text>
-        <text class="detail">HRV / 压力原始值　{{ sampleText('stress') }}</text>
+        <text class="detail">HRV　{{ sampleText('hrv') }}</text>
+        <text class="detail">压力／设备测量原值　{{ sampleText('stress') }}</text>
         <view class="row">
           <button :disabled="locked" @click="report(true)">开启数据上报</button>
           <button :disabled="locked" @click="report(false)">暂停数据上报</button>
@@ -51,14 +52,14 @@
 import { invokeMethod, on } from '../../sdk/coolwear/index.js'
 import { address, confirm, deviceName, errorText, session } from './demo.js'
 
-const measurements = ['f2s_OpenHeartRate', 'f2s_OpenO2', 'f2s_OpenStress']
+const measurements = ['f2s_OpenHeartRate', 'f2s_OpenO2', 'f2s_OpenHRV', 'f2s_OpenStress']
 // 快速返回又进入调试页时，先等上一页发完停止指令。
 let previousCleanup = Promise.resolve()
 
 export default {
   data() {
     return { deviceId: '', name: '', version: '', session: -1, battery: null, charging: false, samples: {},
-      kinds: ['心率', '血氧', '压力'], selected: 0, busy: false, visible: false,
+      kinds: ['心率', '血氧', 'HRV', '压力／设备测量'], selected: 0, busy: false, visible: false,
       reporting: false, finding: false, measuring: [], filePath: '', newVersion: '', transferring: false,
       ota: '', feedback: '', error: '' }
   },
@@ -72,7 +73,11 @@ export default {
       on('s2f_StepInfo', data => this.updateLatest('steps', data.startTime, data.step)),
       on('s2f_HeartRateData', data => this.batch('heart', data)),
       on('s2f_O2Data', data => this.batch('spo2', data)),
-      on('s2f_HrvStressData', data => this.batch('stress', data)),
+      on('s2f_HrvStressData', ({ resultData }) => {
+        for (const sample of resultData) {
+          this.updateLatest(sample.metric === 'hrv' ? 'hrv' : 'stress', sample.startTime, sample.value)
+        }
+      }),
       on('s2f_OtaProgress', this.otaProgress)
     ]
   },

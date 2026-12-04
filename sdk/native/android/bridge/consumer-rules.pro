@@ -1,0 +1,3 @@
+-keep class com.coolwear.uni.CoolwearBleModule { public *; }
+-keepclassmembers class * { @io.dcloud.feature.uniapp.annotation.UniJSMethod <methods>; }
+-keep class ce.com.cenewbluesdk.entity.** { *; }

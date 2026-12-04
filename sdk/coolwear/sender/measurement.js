@@ -3,7 +3,7 @@ import { toAutoMonitorParams } from './f2s_AutoMonitor.js'
 
 const measurementCommands = new Map([
   ['heartRate', 'f2s_OpenHeartRate'], ['spo2', 'f2s_OpenO2'],
-  ['stress', 'f2s_OpenStress'], ['hrv', 'f2s_OpenStress']
+  ['stress', 'f2s_OpenStress'], ['hrv', 'f2s_OpenHRV']
 ])
 
 export function createMeasurementSender(command) {
